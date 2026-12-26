@@ -43,12 +43,12 @@ cors:
 llm:
   provider: ${LLM_PROVIDER:gemini}
   api-key: ${LLM_API_KEY:}
-  model: ${LLM_MODEL:gemini-2.5-flash}
+  model: ${LLM_MODEL:gemini-3.5-flash-lite}
   base-url: ${LLM_BASE_URL:}
   moderation-timeout-ms: ${LLM_MODERATION_TIMEOUT_MS:1500}
-  ask-timeout-ms: ${LLM_ASK_TIMEOUT_MS:2000}
-  commentary-timeout-ms: ${LLM_COMMENTARY_TIMEOUT_MS:2000}
-  summary-timeout-ms: ${LLM_SUMMARY_TIMEOUT_MS:2000}
+  ask-timeout-ms: ${LLM_ASK_TIMEOUT_MS:4500}
+  commentary-timeout-ms: ${LLM_COMMENTARY_TIMEOUT_MS:4500}
+  summary-timeout-ms: ${LLM_SUMMARY_TIMEOUT_MS:4500}
   commentary-max-per-minute: ${COMMENTARY_MAX_PER_MINUTE:12}
   executor:
     core-pool-size: ${COMMENTARY_POOL_CORE:2}

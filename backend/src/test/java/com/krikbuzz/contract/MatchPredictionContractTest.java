@@ -227,4 +227,17 @@ class MatchPredictionContractTest {
         assertThat(unique).hasSize(expected.size());
         assertThat(receivedSeqs).containsExactlyElementsOf(expected);
     }
+
+    @Test
+    @Order(4)
+    void unknownMatchReturns404ErrorEnvelope() throws Exception {
+        ResponseEntity<String> missingMatch = rest.getForEntity(base() + "/matches/unknown-id", String.class);
+        assertThat(missingMatch.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        JsonNode errNode = objectMapper.readTree(missingMatch.getBody()).get("error");
+        assertThat(errNode.get("code").asText()).isEqualTo("not_found");
+
+        ResponseEntity<String> missingBalls =
+                rest.getForEntity(base() + "/matches/unknown-id/balls?since=0", String.class);
+        assertThat(missingBalls.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }

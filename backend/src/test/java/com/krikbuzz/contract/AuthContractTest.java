@@ -125,4 +125,18 @@ class AuthContractTest {
         assertThat(res.getBody().user().role()).isEqualTo("ADMIN");
     }
 
+    @Test
+    @Order(8)
+    void signupIgnoresSuppliedAdminRole() {
+        var payload = java.util.Map.of(
+                "email", "spoof@test.local",
+                "password", "Password1!",
+                "name", "Spoof",
+                "role", "ADMIN");
+        ResponseEntity<AuthResponse> res = rest.postForEntity(base() + "/auth/signup", payload, AuthResponse.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(res.getBody()).isNotNull();
+        assertThat(res.getBody().user().role()).isEqualTo("FAN");
+    }
+
 }

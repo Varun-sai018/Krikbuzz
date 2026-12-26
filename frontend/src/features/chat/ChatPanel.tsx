@@ -6,6 +6,7 @@ import LoadingSkeleton from "../../components/LoadingSkeleton";
 import StatusAlert from "../../components/StatusAlert";
 import { CHAT_MAX_LENGTH, DEFAULT_RATE_LIMIT_WAIT_SECONDS } from "../../constants/cricket";
 import { useAuth } from "../../hooks/useAuth";
+import { useOnlineRetry } from "../../hooks/useOnlineRetry";
 
 interface ChatPanelProps {
   matchId: string;
@@ -74,6 +75,8 @@ export default function ChatPanel({
     setError("");
     setReloadCount((n) => n + 1);
   }, []);
+
+  useOnlineRetry(Boolean(error), retry);
 
   useEffect(() => {
     let active = true;

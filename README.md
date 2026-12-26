@@ -67,7 +67,7 @@ cp .env.example .env
 | `REDIS_URL` | Redis connection URL | `redis://localhost:6379` |
 | `LLM_PROVIDER` | LLM provider (`gemini`, `groq`, `openrouter`, `openai`) | `gemini` |
 | `LLM_API_KEY` | Optional provider API key (templates/keywords used if blank) | *(empty)* |
-| `LLM_MODEL` | Model identifier for the chosen provider | `gemini-2.5-flash` |
+| `LLM_MODEL` | Model identifier for the chosen provider | `gemini-3.5-flash-lite` |
 | `VAPID_PUBLIC_KEY` | Optional Web Push VAPID public key | *(empty)* |
 | `VAPID_PRIVATE_KEY` | Optional Web Push VAPID private key | *(empty)* |
 | `VITE_API_BASE` | Frontend API base path | `/api` |

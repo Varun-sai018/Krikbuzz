@@ -211,7 +211,13 @@ export function useMatchSocket(matchId: string | undefined) {
               const nowIso = new Date().toISOString();
               setLastUpdatedAt(nowIso);
               if (matchRef.current && ball.score) {
-                writeCache(matchId, matchRef.current, ball.score, res.balls);
+                const updatedMatch = {
+                  ...matchRef.current,
+                  lastSeq: res.lastSeq,
+                  score: ball.score,
+                };
+                matchRef.current = updatedMatch;
+                writeCache(matchId, updatedMatch, ball.score, res.balls);
               }
             }
           } else if (
@@ -300,9 +306,10 @@ export function useMatchSocket(matchId: string | undefined) {
         if (unmountedRef.current) return;
         const cached = readCache(matchId);
         if (cached) {
+          const cachedLastBallSeq = cached.balls[cached.balls.length - 1]?.seq ?? 0;
           matchRef.current = cached.match;
           ballsRef.current = cached.balls;
-          lastSeqRef.current = cached.match.lastSeq ?? 0;
+          lastSeqRef.current = Math.max(cached.match.lastSeq ?? 0, cachedLastBallSeq);
           setMatch(cached.match);
           setScore(cached.score);
           setBalls(cached.balls);
@@ -317,10 +324,25 @@ export function useMatchSocket(matchId: string | undefined) {
 
     const onOnline = () => {
       attemptRef.current = 0;
+      if (!matchRef.current) {
+        setLoading(true);
+        setError("");
+        setReloadCount((n) => n + 1);
+        return;
+      }
       openSocket();
     };
     const onOffline = () => {
       clearRetryTimer();
+      if (wsRef.current) {
+        const sock = wsRef.current;
+        wsRef.current = null;
+        try {
+          sock.close();
+        } catch {
+          // ignore close errors while offline
+        }
+      }
       setStatus("Offline");
     };
     const onVisibility = () => {

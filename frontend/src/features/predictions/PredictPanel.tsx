@@ -12,6 +12,7 @@ import {
   type PredictionBucket,
 } from "../../constants/cricket";
 import { useAuth } from "../../hooks/useAuth";
+import { useOnlineRetry } from "../../hooks/useOnlineRetry";
 
 interface PredictPanelProps {
   matchId: string;
@@ -34,6 +35,8 @@ export default function PredictPanel({ matchId, nextOver, onRefreshMatch }: Pred
     setLoadError("");
     setReloadCount((n) => n + 1);
   }, []);
+
+  useOnlineRetry(Boolean(loadError), retryLoad);
 
   useEffect(() => {
     if (!getUser()) return;

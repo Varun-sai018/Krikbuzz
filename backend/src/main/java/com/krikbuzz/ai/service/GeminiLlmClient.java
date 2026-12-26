@@ -38,7 +38,9 @@ public class GeminiLlmClient implements LlmClient {
         this.model = properties.model() == null ? "" : properties.model().trim();
         this.baseUrl = properties.baseUrl() == null ? "" : properties.baseUrl().trim();
         this.objectMapper = objectMapper;
-        this.client = HttpClient.newHttpClient();
+        this.client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(1500))
+                .build();
     }
 
     @Override

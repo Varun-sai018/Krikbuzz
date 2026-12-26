@@ -137,7 +137,7 @@ async function main() {
 
   let missingCount = 0;
   let duplicateCount = 0;
-  let maxDelayMs = 0;
+  const delays = [];
 
   for (const c of clientData) {
     duplicateCount += c.conn.duplicates.length;
@@ -150,17 +150,22 @@ async function main() {
         missingCount++;
       } else if (simSentAt.has(s)) {
         const delay = Math.max(0, c.arrivals.get(s) - simSentAt.get(s));
-        if (delay > maxDelayMs) maxDelayMs = delay;
+        delays.push(delay);
       }
     }
     c.conn.ws.close();
   }
+
+  delays.sort((a, b) => a - b);
+  const p95DelayMs = delays.length ? delays[Math.min(delays.length - 1, Math.floor(delays.length * 0.95))] : 0;
+  const maxDelayMs = delays.length ? delays[delays.length - 1] : 0;
 
   console.log(JSON.stringify({
     clients: clientCount,
     simulatedBalls: expectedNewSeqs.length,
     missingSeq: missingCount,
     duplicateSeq: duplicateCount,
+    p95DelayMs,
     maxDelayMs,
   }, null, 2));
 

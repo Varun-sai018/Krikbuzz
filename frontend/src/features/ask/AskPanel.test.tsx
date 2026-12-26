@@ -73,4 +73,42 @@ describe("AskPanel", () => {
       delete speechWin.SpeechRecognition;
     }
   });
+
+  it("submits spoken Voice Ask transcript to /ask", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(auth, "getUser").mockReturnValue({
+      id: 2,
+      email: "fan@test.local",
+      name: "Fan",
+      role: "FAN",
+    });
+    const postSpy = vi.spyOn(api, "post").mockResolvedValue({ answer: "Current run rate: 9.00." });
+
+    const speechWin = window as MockSpeechWindow;
+    speechWin.SpeechRecognition = class MockSpeech {
+      lang = "";
+      interimResults = false;
+      onresult: ((ev: { results: Array<Array<{ transcript: string }>> }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        this.onresult?.({ results: [[{ transcript: "What is the run rate?" }]] });
+      }
+    };
+
+    try {
+      render(
+        <MemoryRouter>
+          <AskPanel matchId="demo" />
+        </MemoryRouter>
+      );
+      await user.click(screen.getByRole("button", { name: /Voice ask/i }));
+      expect(postSpy).toHaveBeenCalledWith("/matches/demo/ask", {
+        question: "What is the run rate?",
+      });
+      expect(await screen.findByText("Current run rate: 9.00.")).toBeInTheDocument();
+    } finally {
+      delete speechWin.SpeechRecognition;
+    }
+  });
 });

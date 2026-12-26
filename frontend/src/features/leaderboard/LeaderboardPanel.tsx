@@ -4,6 +4,7 @@ import type { LeaderboardEntry } from "../../api/types";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import StatusAlert from "../../components/StatusAlert";
 import { useAuth } from "../../hooks/useAuth";
+import { useOnlineRetry } from "../../hooks/useOnlineRetry";
 
 interface LeaderboardPanelProps {
   matchId: string;
@@ -22,6 +23,8 @@ export default function LeaderboardPanel({ matchId, liveLeaderboard }: Leaderboa
     setError("");
     setReloadCount((n) => n + 1);
   }, []);
+
+  useOnlineRetry(Boolean(error), retry);
 
   useEffect(() => {
     let active = true;
