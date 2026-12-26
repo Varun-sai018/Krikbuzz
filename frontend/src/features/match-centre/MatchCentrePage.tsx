@@ -44,6 +44,7 @@ function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
     leaderboard,
     incomingChats,
     summary,
+    dismissSummary,
     lastUpdatedAt,
     status,
     loading,
@@ -122,7 +123,7 @@ function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
         </div>
       )}
 
-      {summary && <SummaryBanner summary={summary} />}
+      {summary && <SummaryBanner summary={summary} onDismiss={dismissSummary} />}
 
       {simError && (
         <div className="page-pad-x">

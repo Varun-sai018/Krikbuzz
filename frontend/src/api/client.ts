@@ -1,4 +1,4 @@
-import { getToken } from "./auth";
+import { clearAuth, getToken } from "./auth";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "/api";
 
@@ -36,7 +36,7 @@ export const api = {
     const res = await fetch(`${API_BASE}${path}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    return handleJson<T>(res);
+    return handleJson<T>(res, path, Boolean(token));
   },
   post: async <T>(path: string, body?: unknown): Promise<T> => {
     const token = getToken();
@@ -48,13 +48,16 @@ export const api = {
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return handleJson<T>(res);
+    return handleJson<T>(res, path, Boolean(token));
   },
 };
 
-async function handleJson<T>(res: Response): Promise<T> {
+async function handleJson<T>(res: Response, path: string, hadToken: boolean): Promise<T> {
   const raw: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && hadToken && !path.startsWith("/auth/")) {
+      clearAuth();
+    }
     const payload = typeof raw === "object" && raw !== null ? (raw as ErrorPayload) : {};
     const code = payload.error?.code ?? "http_error";
     const message = payload.error?.message ?? `Request failed (${res.status})`;

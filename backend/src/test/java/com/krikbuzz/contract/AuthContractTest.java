@@ -139,4 +139,23 @@ class AuthContractTest {
         assertThat(res.getBody().user().role()).isEqualTo("FAN");
     }
 
+    @Test
+    @Order(9)
+    void jwtForDeletedOrMissingUserReturns401OnProtectedEndpoint(
+            @Autowired com.krikbuzz.auth.service.JwtService jwtService) {
+        com.krikbuzz.auth.entity.User ghost = new com.krikbuzz.auth.entity.User(
+                "ghost@test.local", "hash", "Ghost", com.krikbuzz.auth.entity.Role.FAN);
+        ghost.setId(999999L);
+        String ghostToken = jwtService.generateToken(ghost);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(ghostToken);
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        ResponseEntity<String> res = rest.exchange(
+                base() + "/matches/demo/predictions",
+                HttpMethod.POST,
+                new HttpEntity<>(java.util.Map.of("innings", 1, "over", 2, "bucket", "0-5"), headers),
+                String.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
 }

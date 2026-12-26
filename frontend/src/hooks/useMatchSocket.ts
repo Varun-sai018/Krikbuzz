@@ -115,6 +115,7 @@ export function useMatchSocket(matchId: string | undefined) {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[] | null>(null);
   const [incomingChats, setIncomingChats] = useState<ChatMessageData[]>([]);
   const [summary, setSummary] = useState<InningsSummaryData | null>(null);
+  const summaryRef = useRef<InningsSummaryData | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>(
     typeof navigator !== "undefined" && !navigator.onLine ? "Offline" : "Reconnecting"
@@ -208,6 +209,15 @@ export function useMatchSocket(matchId: string | undefined) {
               setBalls(res.balls);
               if (ball.score) setScore(ball.score);
               setNextPredictableOver(computeNextOverFromBall(ball));
+              const activeSummary = summaryRef.current;
+              if (
+                activeSummary &&
+                (ball.innings > activeSummary.innings + 1 ||
+                  (ball.innings > activeSummary.innings && ball.over >= 2))
+              ) {
+                summaryRef.current = null;
+                setSummary(null);
+              }
               const nowIso = new Date().toISOString();
               setLastUpdatedAt(nowIso);
               if (matchRef.current && ball.score) {
@@ -236,7 +246,9 @@ export function useMatchSocket(matchId: string | undefined) {
             "highlights" in payload &&
             Array.isArray(payload.highlights)
           ) {
-            setSummary({ innings: payload.innings, highlights: payload.highlights });
+            const nextSummary = { innings: payload.innings, highlights: payload.highlights };
+            summaryRef.current = nextSummary;
+            setSummary(nextSummary);
           } else if (
             payload?.type === "commentary" &&
             "seq" in payload &&
@@ -387,6 +399,10 @@ export function useMatchSocket(matchId: string | undefined) {
     leaderboard,
     incomingChats,
     summary,
+    dismissSummary: () => {
+      summaryRef.current = null;
+      setSummary(null);
+    },
     lastUpdatedAt,
     status,
     loading,

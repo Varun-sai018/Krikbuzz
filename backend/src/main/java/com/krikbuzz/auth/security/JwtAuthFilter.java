@@ -1,5 +1,6 @@
 package com.krikbuzz.auth.security;
 
+import com.krikbuzz.auth.repository.UserRepository;
 import com.krikbuzz.auth.service.JwtService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -17,7 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Authenticates stateless requests carrying a valid Bearer JWT header. */
+/** Authenticates stateless requests carrying a valid Bearer JWT whose user still exists in PostgreSQL. */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -25,9 +26,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    public JwtAuthFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -41,15 +44,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtService.parse(token);
                 Long userId = Long.valueOf(claims.getSubject());
-                String role = claims.get("role", String.class);
-                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
-                var auth = new UsernamePasswordAuthenticationToken(userId, null, authorities);
-                auth.setDetails(Map.of(
-                        "userId", userId,
-                        "email", claims.get("email", String.class),
-                        "name", claims.get("name", String.class),
-                        "role", role));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                if (userRepository.existsById(userId)) {
+                    String role = claims.get("role", String.class);
+                    var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                    var auth = new UsernamePasswordAuthenticationToken(userId, null, authorities);
+                    auth.setDetails(Map.of(
+                            "userId", userId,
+                            "email", claims.get("email", String.class),
+                            "name", claims.get("name", String.class),
+                            "role", role));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                } else {
+                    log.debug("Ignoring JWT for unknown/deleted user {}", userId);
+                }
             } catch (Exception e) {
                 log.debug("Ignoring invalid JWT bearer token: {}", e.getMessage());
             }
