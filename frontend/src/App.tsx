@@ -1,9 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import MatchList from "./pages/MatchList";
-import MatchCentre from "./pages/MatchCentre";
+import LoginPage from "./features/auth/LoginPage";
+import SignupPage from "./features/auth/SignupPage";
+import MatchCentrePage from "./features/match-centre/MatchCentrePage";
+import MatchListPage from "./features/matches/MatchListPage";
 
 export default function App() {
   return (
@@ -12,10 +12,10 @@ export default function App() {
         <Header />
         <main className="app-main">
           <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/" element={<MatchList />} />
-            <Route path="/matches/:id" element={<MatchCentre />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/" element={<MatchListPage />} />
+            <Route path="/matches/:id" element={<MatchCentrePage />} />
           </Routes>
         </main>
       </div>

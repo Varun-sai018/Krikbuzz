@@ -1,56 +1,59 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../api/client";
-import { getUser } from "../../api/auth";
+import { api, getErrorMessage } from "../../api/client";
 import type { LeaderboardEntry } from "../../api/types";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
+import { useAuth } from "../../hooks/useAuth";
 
 interface LeaderboardPanelProps {
   matchId: string;
   liveLeaderboard: LeaderboardEntry[] | null;
 }
 
-export default function LeaderboardPanel({
-  matchId,
-  liveLeaderboard,
-}: LeaderboardPanelProps) {
-  const me = getUser();
+export default function LeaderboardPanel({ matchId, liveLeaderboard }: LeaderboardPanelProps) {
+  const me = useAuth();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
-  const load = useCallback(async () => {
+  const retry = useCallback(() => {
     setLoading(true);
     setError("");
-    try {
-      const res = await api.get<{ leaderboard: LeaderboardEntry[] }>(
-        `/matches/${encodeURIComponent(matchId)}/leaderboard`
-      );
-      setEntries(res.leaderboard ?? []);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load leaderboard");
-    } finally {
-      setLoading(false);
-    }
-  }, [matchId]);
+    setReloadCount((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    api
+      .get<{ leaderboard: LeaderboardEntry[] }>(
+        `/matches/${encodeURIComponent(matchId)}/leaderboard`
+      )
+      .then((res) => {
+        if (!active) return;
+        setEntries(res.leaderboard ?? []);
+        setError("");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(getErrorMessage(err, "Failed to load leaderboard"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchId, reloadCount]);
 
   const rows = liveLeaderboard ?? entries;
 
   if (loading && !liveLeaderboard) {
-    return <div className="skeleton-box" aria-label="Loading leaderboard" />;
+    return <LoadingSkeleton count={1} label="Loading leaderboard" />;
   }
 
   if (error && !liveLeaderboard) {
-    return (
-      <div className="alert alert-error">
-        <span>{error}</span>
-        <button type="button" className="btn-secondary" onClick={load}>
-          Retry
-        </button>
-      </div>
-    );
+    return <StatusAlert message={error} onRetry={retry} />;
   }
 
   if (rows.length === 0) {

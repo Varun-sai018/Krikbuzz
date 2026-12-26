@@ -6,6 +6,10 @@ import AskPanel from "./AskPanel";
 import * as auth from "../../api/auth";
 import { api, ApiError } from "../../api/client";
 
+interface MockSpeechWindow extends Window {
+  SpeechRecognition?: new () => object;
+}
+
 describe("AskPanel", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -31,7 +35,9 @@ describe("AskPanel", () => {
     });
     vi.spyOn(api, "post")
       .mockResolvedValueOnce({ answer: "Current score: 42/1 in 5.0 overs (run rate 8.40)." })
-      .mockRejectedValueOnce(new ApiError(429, "rate_limited", "Rate limited. Try again in 20 seconds", {}));
+      .mockRejectedValueOnce(
+        new ApiError(429, "rate_limited", "Rate limited. Try again in 20 seconds", {})
+      );
 
     render(
       <MemoryRouter>
@@ -54,7 +60,8 @@ describe("AskPanel", () => {
       name: "Fan",
       role: "FAN",
     });
-    (window as any).SpeechRecognition = function MockSpeech() {};
+    const speechWin = window as MockSpeechWindow;
+    speechWin.SpeechRecognition = class MockSpeech {};
     try {
       render(
         <MemoryRouter>
@@ -63,7 +70,7 @@ describe("AskPanel", () => {
       );
       expect(screen.getByRole("button", { name: /Voice ask/i })).toBeInTheDocument();
     } finally {
-      delete (window as any).SpeechRecognition;
+      delete speechWin.SpeechRecognition;
     }
   });
 });

@@ -1,29 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api/client";
-import type { MatchData } from "../api/types";
+import { api, getErrorMessage } from "../../api/client";
+import type { MatchData } from "../../api/types";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
 
-export default function MatchList() {
+export default function MatchListPage() {
   const [matches, setMatches] = useState<MatchData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
-  const load = useCallback(async () => {
+  const retry = useCallback(() => {
     setLoading(true);
     setError("");
-    try {
-      const res = await api.get<{ matches: MatchData[] }>("/matches");
-      setMatches(res.matches ?? []);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load matches");
-    } finally {
-      setLoading(false);
-    }
+    setReloadCount((n) => n + 1);
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    api
+      .get<{ matches: MatchData[] }>("/matches")
+      .then((res) => {
+        if (!active) return;
+        setMatches(res.matches ?? []);
+        setError("");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(getErrorMessage(err, "Failed to load matches"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadCount]);
 
   return (
     <div className="page">
@@ -31,21 +44,9 @@ export default function MatchList() {
         <h1>Live Matches</h1>
       </div>
 
-      {loading && (
-        <div className="stack">
-          <div className="skeleton-box" aria-label="Loading matches" />
-          <div className="skeleton-box" />
-        </div>
-      )}
+      {loading && <LoadingSkeleton count={2} label="Loading matches" />}
 
-      {!loading && error && (
-        <div className="alert alert-error">
-          <span>{error}</span>
-          <button type="button" className="btn-secondary" onClick={load}>
-            Retry
-          </button>
-        </div>
-      )}
+      {!loading && error && <StatusAlert message={error} onRetry={retry} />}
 
       {!loading && !error && matches.length === 0 && (
         <div className="empty-state">

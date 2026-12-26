@@ -1,14 +1,17 @@
 import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api } from "../api/client";
-import { getUser } from "../api/auth";
-import BallFeed from "../features/feed/BallFeed";
-import LeaderboardPanel from "../features/leaderboard/LeaderboardPanel";
-import PredictPanel from "../features/predictions/PredictPanel";
-import Scoreboard from "../features/scoreboard/Scoreboard";
-import { useMatchSocket } from "../realtime/useMatchSocket";
-import ChatPanel from "../features/chat/ChatPanel";
-import AskPanel from "../features/ask/AskPanel";
+import { api, getErrorMessage } from "../../api/client";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
+import { useAuth } from "../../hooks/useAuth";
+import { useMatchSocket } from "../../hooks/useMatchSocket";
+import AskPanel from "../ask/AskPanel";
+import ChatPanel from "../chat/ChatPanel";
+import BallFeed from "../feed/BallFeed";
+import LeaderboardPanel from "../leaderboard/LeaderboardPanel";
+import PredictPanel from "../predictions/PredictPanel";
+import Scoreboard from "../scoreboard/Scoreboard";
+import SummaryBanner from "../summary/SummaryBanner";
 
 type TabId = "live" | "predict" | "leaderboard" | "chat" | "ask";
 
@@ -20,9 +23,13 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "ask", label: "Ask" },
 ];
 
-export default function MatchCentre() {
+export default function MatchCentrePage() {
   const { id } = useParams<{ id: string }>();
-  const user = getUser();
+  return <MatchCentreContent key={id ?? ""} matchId={id} />;
+}
+
+function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
+  const user = useAuth();
   const isAdmin = user?.role === "ADMIN";
 
   const {
@@ -34,7 +41,7 @@ export default function MatchCentre() {
     score,
     nextPredictableOver,
     leaderboard,
-    incomingChat,
+    incomingChats,
     summary,
     lastUpdatedAt,
     status,
@@ -42,7 +49,7 @@ export default function MatchCentre() {
     error,
     retry,
     refreshMatchMeta,
-  } = useMatchSocket(id);
+  } = useMatchSocket(matchId);
 
   const [activeTab, setActiveTab] = useState<TabId>("live");
   const [simulating, setSimulating] = useState(false);
@@ -50,20 +57,20 @@ export default function MatchCentre() {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   async function handleSimulate(count: number) {
-    if (!id) return;
+    if (!matchId) return;
     setSimError("");
     setSimulating(true);
     try {
-      await api.post(`/matches/${encodeURIComponent(id)}/simulate`, { balls: count });
-    } catch (err: any) {
-      setSimError(err?.message || "Failed to simulate balls");
+      await api.post(`/matches/${encodeURIComponent(matchId)}/simulate`, { balls: count });
+    } catch (err: unknown) {
+      setSimError(getErrorMessage(err, "Failed to simulate balls"));
     } finally {
       setSimulating(false);
     }
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, idx: number) {
-    let nextIdx = idx;
+    let nextIdx: number;
     if (e.key === "ArrowRight") nextIdx = (idx + 1) % TABS.length;
     else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + TABS.length) % TABS.length;
     else if (e.key === "Home") nextIdx = 0;
@@ -78,9 +85,7 @@ export default function MatchCentre() {
   if (loading) {
     return (
       <div className="page">
-        <div className="skeleton-scoreboard" aria-label="Loading match" />
-        <div className="skeleton-box" />
-        <div className="skeleton-box" />
+        <LoadingSkeleton variant="scoreboard" count={2} label="Loading match" />
       </div>
     );
   }
@@ -88,12 +93,7 @@ export default function MatchCentre() {
   if (error || !match || !score) {
     return (
       <div className="page">
-        <div className="alert alert-error">
-          <span>{error || "Match not found"}</span>
-          <button type="button" className="btn-secondary" onClick={retry}>
-            Retry
-          </button>
-        </div>
+        <StatusAlert message={error || "Match not found"} onRetry={retry} />
       </div>
     );
   }
@@ -111,24 +111,11 @@ export default function MatchCentre() {
         onSimulate={handleSimulate}
       />
 
-      {summary && (
-        <div className="page-pad-x">
-          <section className="card summary-banner" aria-label={`Innings ${summary.innings} summary`}>
-            <h2>Innings {summary.innings} Highlights</h2>
-            <ul>
-              {summary.highlights.map((h, i) => (
-                <li key={i}>{h}</li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
+      {summary && <SummaryBanner summary={summary} />}
 
       {simError && (
         <div className="page-pad-x">
-          <p className="alert alert-error" role="alert">
-            {simError}
-          </p>
+          <StatusAlert message={simError} />
         </div>
       )}
 
@@ -160,17 +147,9 @@ export default function MatchCentre() {
 
         <div className="centre-grid">
           <div className="centre-main">
-            <div
-              role="tabpanel"
-              id={`panel-${activeTab}`}
-              aria-labelledby={`tab-${activeTab}`}
-            >
+            <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
               {activeTab === "live" && (
-                <BallFeed
-                  balls={visibleBalls}
-                  hasOlder={hasOlder}
-                  onLoadOlder={loadOlder}
-                />
+                <BallFeed balls={visibleBalls} hasOlder={hasOlder} onLoadOlder={loadOlder} />
               )}
               {activeTab === "predict" && (
                 <PredictPanel
@@ -180,30 +159,26 @@ export default function MatchCentre() {
                 />
               )}
               {activeTab === "leaderboard" && (
-                <LeaderboardPanel
-                  matchId={match.id}
-                  liveLeaderboard={leaderboard}
-                />
+                <LeaderboardPanel matchId={match.id} liveLeaderboard={leaderboard} />
               )}
-              {activeTab === "chat" && match && (
-                <ChatPanel matchId={match.id} incomingMessage={incomingChat} />
+              {activeTab === "chat" && (
+                <ChatPanel matchId={match.id} incomingMessages={incomingChats} />
               )}
-              {activeTab === "ask" && match && (
-                <AskPanel matchId={match.id} />
-              )}
+              {activeTab === "ask" && <AskPanel matchId={match.id} />}
             </div>
           </div>
 
           <aside className="centre-sidebar" aria-label="Quick predictions and standings">
-            <PredictPanel
-              matchId={match.id}
-              nextOver={nextPredictableOver}
-              onRefreshMatch={refreshMatchMeta}
-            />
-            <LeaderboardPanel
-              matchId={match.id}
-              liveLeaderboard={leaderboard}
-            />
+            {activeTab !== "predict" && (
+              <PredictPanel
+                matchId={match.id}
+                nextOver={nextPredictableOver}
+                onRefreshMatch={refreshMatchMeta}
+              />
+            )}
+            {activeTab !== "leaderboard" && (
+              <LeaderboardPanel matchId={match.id} liveLeaderboard={leaderboard} />
+            )}
           </aside>
         </div>
       </div>

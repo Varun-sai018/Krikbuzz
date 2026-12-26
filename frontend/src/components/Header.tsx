@@ -1,26 +1,17 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { clearAuth, getUser } from "../api/auth";
-import type { UserInfo } from "../api/types";
+import { clearAuth } from "../api/auth";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Header() {
-  const [user, setUser] = useState<UserInfo | null>(() => getUser());
-
-  useEffect(() => {
-    const sync = () => setUser(getUser());
-    window.addEventListener("krikbuzz-auth", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("krikbuzz-auth", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
+  const user = useAuth();
 
   return (
     <header className="site-header">
       <div className="site-header-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">KB</span>
+          <span className="brand-mark" aria-hidden="true">
+            KB
+          </span>
           <span>Krikbuzz Live</span>
         </Link>
         <nav className="header-nav" aria-label="Account">
@@ -30,11 +21,7 @@ export default function Header() {
                 {user.name}
                 {user.role === "ADMIN" && <span className="role-badge">ADMIN</span>}
               </span>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => clearAuth()}
-              >
+              <button type="button" className="btn-ghost" onClick={() => clearAuth()}>
                 Log out
               </button>
             </>

@@ -1,0 +1,84 @@
+:root {
+  /* Colors - light mode */
+  --bg: #f4f7f8;
+  --fg: #102426;
+  --card: #ffffff;
+  --header: #0e3a3a;
+  --header-fg: #f5fbfb;
+  --header-border: rgba(255, 255, 255, 0.14);
+  --header-ghost-border: rgba(255, 255, 255, 0.24);
+  --header-chip-bg: rgba(255, 255, 255, 0.18);
+  --accent: #0c8585;
+  --accent-fg: #ffffff;
+  --wicket: #c0392b;
+  --wicket-fg: #ffffff;
+  --four: #166534;
+  --four-bg: #dcfce7;
+  --six: #5b21b6;
+  --six-bg: #ede9fe;
+  --extra: #9a3412;
+  --extra-bg: #ffedd5;
+  --dot-bg: #e2e8ea;
+  --dot-fg: #334e50;
+  --run-bg: #d5e1e4;
+  --run-fg: #102426;
+  --muted: #4b6767;
+  --border: #d5e1e4;
+  --tint-bg: rgba(14, 165, 165, 0.08);
+  --highlight-bg: rgba(14, 165, 165, 0.14);
+  --error-bg: #fef2f2;
+  --error-fg: #991b1b;
+  --ok-bg: #ecfdf5;
+  --ok-fg: #065f46;
+  --warn-bg: #fef3c7;
+  --warn-fg: #92400e;
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.16);
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Spacing & radii */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --touch-min: 44px;
+  --container-max: 1080px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1416;
+    --fg: #e7f0f1;
+    --card: #122023;
+    --header: #082728;
+    --header-fg: #f1fbfb;
+    --accent: #14b8a6;
+    --accent-fg: #042022;
+    --wicket: #ef4444;
+    --four: #86efac;
+    --four-bg: #14532d;
+    --six: #ddd6fe;
+    --six-bg: #4c1d95;
+    --extra: #fdba74;
+    --extra-bg: #7c2d12;
+    --dot-bg: #1b2f33;
+    --dot-fg: #9ab3b5;
+    --run-bg: #243f45;
+    --run-fg: #e7f0f1;
+    --muted: #9ab3b5;
+    --border: #1e3539;
+    --error-bg: #3b1113;
+    --error-fg: #fecaca;
+    --ok-bg: #063529;
+    --ok-fg: #a7f3d0;
+    --warn-bg: #451a03;
+    --warn-fg: #fcd34d;
+  }
+}

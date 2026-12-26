@@ -1,4 +1,9 @@
 import type { BallData } from "../api/types";
+import {
+  WS_RECONNECT_BASE_MS,
+  WS_RECONNECT_JITTER_MS,
+  WS_RECONNECT_MAX_MS,
+} from "../constants/cricket";
 
 export interface MergeResult {
   balls: BallData[];
@@ -51,7 +56,10 @@ export function mergeBalls(
 }
 
 export function backoffDelayMs(attempt: number, randomValue = Math.random()): number {
-  const base = Math.min(15000, 1000 * Math.pow(2, Math.min(attempt, 4)));
-  const jitter = Math.round(randomValue * 400);
-  return Math.min(15000, base + jitter);
+  const base = Math.min(
+    WS_RECONNECT_MAX_MS,
+    WS_RECONNECT_BASE_MS * Math.pow(2, Math.min(attempt, 4))
+  );
+  const jitter = Math.round(randomValue * WS_RECONNECT_JITTER_MS);
+  return Math.min(WS_RECONNECT_MAX_MS, base + jitter);
 }

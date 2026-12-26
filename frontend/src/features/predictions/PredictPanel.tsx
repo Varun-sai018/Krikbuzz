@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api/client";
 import { getUser } from "../../api/auth";
+import { ApiError, api, getErrorMessage } from "../../api/client";
 import type { OverTarget, PredictionData } from "../../api/types";
-
-const BUCKETS: Array<"0-5" | "6-10" | "11+"> = ["0-5", "6-10", "11+"];
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
+import {
+  ADJACENT_PREDICTION_POINTS,
+  EXACT_PREDICTION_POINTS,
+  PREDICTION_BUCKETS,
+  type PredictionBucket,
+} from "../../constants/cricket";
+import { useAuth } from "../../hooks/useAuth";
 
 interface PredictPanelProps {
   matchId: string;
@@ -12,37 +19,45 @@ interface PredictPanelProps {
   onRefreshMatch: () => Promise<unknown>;
 }
 
-export default function PredictPanel({
-  matchId,
-  nextOver,
-  onRefreshMatch,
-}: PredictPanelProps) {
-  const user = getUser();
+export default function PredictPanel({ matchId, nextOver, onRefreshMatch }: PredictPanelProps) {
+  const user = useAuth();
   const [predictions, setPredictions] = useState<PredictionData[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(getUser()));
   const [loadError, setLoadError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submittingBucket, setSubmittingBucket] = useState<string | null>(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
-  const loadMine = useCallback(async () => {
+  const retryLoad = useCallback(() => {
     if (!getUser()) return;
     setLoading(true);
     setLoadError("");
-    try {
-      const res = await api.get<{ predictions: PredictionData[] }>(
-        `/matches/${encodeURIComponent(matchId)}/predictions/me`
-      );
-      setPredictions(res.predictions ?? []);
-    } catch (err: any) {
-      setLoadError(err?.message || "Failed to load predictions");
-    } finally {
-      setLoading(false);
-    }
-  }, [matchId]);
+    setReloadCount((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    loadMine();
-  }, [loadMine, nextOver?.innings, nextOver?.over]);
+    if (!getUser()) return;
+    let active = true;
+    api
+      .get<{ predictions: PredictionData[] }>(
+        `/matches/${encodeURIComponent(matchId)}/predictions/me`
+      )
+      .then((res) => {
+        if (!active) return;
+        setPredictions(res.predictions ?? []);
+        setLoadError("");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(getErrorMessage(err, "Failed to load predictions"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchId, nextOver?.innings, nextOver?.over, reloadCount, user?.id]);
 
   if (!user) {
     return (
@@ -56,12 +71,10 @@ export default function PredictPanel({
   }
 
   const currentPrediction = nextOver
-    ? predictions.find(
-        (p) => p.innings === nextOver.innings && p.over === nextOver.over
-      )
+    ? predictions.find((p) => p.innings === nextOver.innings && p.over === nextOver.over)
     : undefined;
 
-  async function handlePredict(bucket: "0-5" | "6-10" | "11+") {
+  async function handlePredict(bucket: PredictionBucket) {
     if (!nextOver) return;
     setSubmitError("");
     setSubmittingBucket(bucket);
@@ -75,10 +88,11 @@ export default function PredictPanel({
         }
       );
       setPredictions((prev) => [saved, ...prev]);
-    } catch (err: any) {
-      setSubmitError(err?.message || "Could not submit prediction");
-      if (err?.status === 409) {
-        await Promise.all([onRefreshMatch(), loadMine()]);
+    } catch (err: unknown) {
+      setSubmitError(getErrorMessage(err, "Could not submit prediction"));
+      if (err instanceof ApiError && err.status === 409) {
+        await Promise.all([onRefreshMatch()]);
+        retryLoad();
       }
     } finally {
       setSubmittingBucket(null);
@@ -91,17 +105,18 @@ export default function PredictPanel({
         <h2>Predict next over</h2>
         {nextOver ? (
           <p className="muted">
-            Open for <strong>Innings {nextOver.innings} · Over {nextOver.over}</strong>. Exact match = 10 pts, adjacent bucket = 3 pts.
+            Open for{" "}
+            <strong>
+              Innings {nextOver.innings} · Over {nextOver.over}
+            </strong>
+            . Exact match = {EXACT_PREDICTION_POINTS} pts, adjacent bucket ={" "}
+            {ADJACENT_PREDICTION_POINTS} pts.
           </p>
         ) : (
           <p className="muted">Determining next over...</p>
         )}
 
-        {submitError && (
-          <p className="alert alert-error" role="alert">
-            {submitError}
-          </p>
-        )}
+        {submitError && <StatusAlert message={submitError} />}
 
         {currentPrediction ? (
           <div className="alert alert-success">
@@ -110,7 +125,7 @@ export default function PredictPanel({
           </div>
         ) : (
           <div className="bucket-grid">
-            {BUCKETS.map((b) => (
+            {PREDICTION_BUCKETS.map((b) => (
               <button
                 key={b}
                 type="button"
@@ -127,15 +142,8 @@ export default function PredictPanel({
 
       <section className="card">
         <h3>My predictions</h3>
-        {loading && <div className="skeleton-box" aria-label="Loading predictions" />}
-        {loadError && (
-          <div className="alert alert-error">
-            <span>{loadError}</span>
-            <button type="button" className="btn-secondary" onClick={loadMine}>
-              Retry
-            </button>
-          </div>
-        )}
+        {loading && <LoadingSkeleton count={1} label="Loading predictions" />}
+        {loadError && <StatusAlert message={loadError} onRetry={retryLoad} />}
         {!loading && !loadError && predictions.length === 0 && (
           <p className="muted">No predictions submitted for this match yet.</p>
         )}

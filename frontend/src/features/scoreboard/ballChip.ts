@@ -45,6 +45,13 @@ export function formatBallChip(ball: BallData): ChipView {
       description: `Four runs by ${ball.batter}`,
     };
   }
+  if (ball.runsBat === 0) {
+    return {
+      label: "0",
+      className: "chip chip-dot",
+      description: "Dot ball, 0 runs",
+    };
+  }
   return {
     label: String(ball.runsBat),
     className: "chip chip-run",

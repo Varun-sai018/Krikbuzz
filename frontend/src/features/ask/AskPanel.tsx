@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api/client";
-import { getUser } from "../../api/auth";
+import { api, getErrorMessage } from "../../api/client";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
+import { ASK_MAX_LENGTH } from "../../constants/cricket";
+import { useAuth } from "../../hooks/useAuth";
 
 const SUGGESTED = [
   "What is the current score?",
@@ -11,9 +14,30 @@ const SUGGESTED = [
   "What is the target?",
 ];
 
-function getSpeechRecognitionCtor(): any {
+interface SpeechRecognitionResultEventLike {
+  results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+interface SpeechWindow extends Window {
+  SpeechRecognition?: SpeechRecognitionConstructor;
+  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+}
+
+function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   if (typeof window === "undefined") return null;
-  return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
+  const win = window as SpeechWindow;
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
 }
 
 export default function AskPanel({ matchId }: { matchId: string }) {
@@ -22,7 +46,7 @@ export default function AskPanel({ matchId }: { matchId: string }) {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
-  const user = getUser();
+  const user = useAuth();
   const speechSupported = Boolean(getSpeechRecognitionCtor());
 
   async function handleAsk(q?: string) {
@@ -37,8 +61,8 @@ export default function AskPanel({ matchId }: { matchId: string }) {
         { question: qText }
       );
       setAnswer(res.answer);
-    } catch (err: any) {
-      setError(err?.message || "Failed to get answer");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to get answer"));
     } finally {
       setLoading(false);
     }
@@ -52,7 +76,7 @@ export default function AskPanel({ matchId }: { matchId: string }) {
     recognition.interimResults = false;
     setListening(true);
     setError("");
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim();
       setListening(false);
       if (transcript) {
@@ -109,7 +133,7 @@ export default function AskPanel({ matchId }: { matchId: string }) {
         <input
           id="ask-input"
           type="text"
-          maxLength={200}
+          maxLength={ASK_MAX_LENGTH}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about this match..."
@@ -131,13 +155,9 @@ export default function AskPanel({ matchId }: { matchId: string }) {
         </button>
       </form>
 
-      {loading && <div className="skeleton-box" aria-label="Loading answer" />}
+      {loading && <LoadingSkeleton count={1} label="Loading answer" />}
 
-      {error && (
-        <div className="alert alert-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <StatusAlert message={error} />}
 
       {answer && (
         <div className="answer-card">

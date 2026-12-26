@@ -39,7 +39,11 @@ export default function BallFeed({ balls, hasOlder, onLoadOlder }: BallFeedProps
   return (
     <div className="feed-list">
       {groups.map((g) => (
-        <section key={g.key} className="over-group" aria-label={`Innings ${g.innings} over ${g.over}`}>
+        <section
+          key={g.key}
+          className="over-group"
+          aria-label={`Innings ${g.innings} over ${g.over}`}
+        >
           <h2 className="over-heading">
             Innings {g.innings} · Over {g.over}
           </h2>
@@ -63,7 +67,8 @@ export default function BallFeed({ balls, hasOlder, onLoadOlder }: BallFeedProps
                       {b.extraType ? ` — ${b.extraType} (+${b.extras})` : ""}
                     </div>
                     <p className="ball-commentary">
-                      {b.commentary || `${b.batter} scores ${b.runsBat + b.extras} (${b.score.runs}/${b.score.wickets}).`}
+                      {b.commentary ||
+                        `${b.batter} scores ${b.runsBat + b.extras} (${b.score.runs}/${b.score.wickets}).`}
                     </p>
                   </div>
                 </li>

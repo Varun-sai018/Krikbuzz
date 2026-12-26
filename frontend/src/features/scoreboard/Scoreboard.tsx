@@ -40,20 +40,14 @@ export default function Scoreboard({
   const battingTeam = currentInnings % 2 === 1 ? match.teamA : match.teamB;
 
   const thisOverBalls = latestBall
-    ? balls.filter(
-        (b) => b.innings === latestBall.innings && b.over === latestBall.over
-      )
+    ? balls.filter((b) => b.innings === latestBall.innings && b.over === latestBall.over)
     : [];
 
-  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const liveAnnouncement = announcementForBall(latestBall);
   const [notifyWickets, setNotifyWickets] = useState(false);
   const lastNotifiedSeqRef = useRef(0);
 
   useEffect(() => {
-    const text = announcementForBall(latestBall);
-    if (text) {
-      setLiveAnnouncement(text);
-    }
     if (
       notifyWickets &&
       latestBall?.wicket &&
@@ -66,7 +60,7 @@ export default function Scoreboard({
         body: `${latestBall.wicket.playerOut} (${latestBall.wicket.type}) — ${score.runs}/${score.wickets}`,
       });
     }
-  }, [latestBall?.seq, notifyWickets, score.runs, score.wickets]);
+  }, [latestBall, notifyWickets, score.runs, score.wickets]);
 
   async function toggleWicketAlerts() {
     if (typeof Notification === "undefined") return;
@@ -74,14 +68,15 @@ export default function Scoreboard({
       setNotifyWickets(false);
       return;
     }
-    const perm = Notification.permission === "granted"
-      ? "granted"
-      : await Notification.requestPermission();
+    const perm =
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     if (perm !== "granted") return;
 
     setNotifyWickets(true);
     try {
-      const vapid = await api.get<{ enabled: boolean; publicKey: string | null }>("/push/vapid-public-key");
+      const vapid = await api.get<{ enabled: boolean; publicKey: string | null }>(
+        "/push/vapid-public-key"
+      );
       if (vapid.enabled && vapid.publicKey && "serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.subscribe({
@@ -103,8 +98,8 @@ export default function Scoreboard({
     status === "Live"
       ? "status-badge status-live"
       : status === "Reconnecting"
-      ? "status-badge status-reconnecting"
-      : "status-badge status-offline";
+        ? "status-badge status-reconnecting"
+        : "status-badge status-offline";
 
   const formattedUpdated = lastUpdatedAt
     ? new Date(lastUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -156,8 +151,7 @@ export default function Scoreboard({
         {latestBall && (
           <div className="players-row">
             <span>
-              Batters: <strong>{latestBall.batter}*</strong>,{" "}
-              {latestBall.nonStriker}
+              Batters: <strong>{latestBall.batter}*</strong>, {latestBall.nonStriker}
             </span>
             <span>
               Bowler: <strong>{latestBall.bowler}</strong>

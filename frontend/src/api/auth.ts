@@ -1,14 +1,12 @@
+import { AUTH_STORAGE_EVENT, AUTH_TOKEN_KEY, AUTH_USER_KEY } from "../constants/cricket";
 import type { UserInfo } from "./types";
 
-const TOKEN_KEY = "token";
-const USER_KEY = "user";
-
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return localStorage.getItem(AUTH_TOKEN_KEY);
 }
 
 export function getUser(): UserInfo | null {
-  const raw = localStorage.getItem(USER_KEY);
+  const raw = localStorage.getItem(AUTH_USER_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as UserInfo;
@@ -18,13 +16,13 @@ export function getUser(): UserInfo | null {
 }
 
 export function setAuth(token: string, user: UserInfo) {
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
-  window.dispatchEvent(new Event("krikbuzz-auth"));
+  localStorage.setItem(AUTH_TOKEN_KEY, token);
+  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  window.dispatchEvent(new Event(AUTH_STORAGE_EVENT));
 }
 
 export function clearAuth() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  window.dispatchEvent(new Event("krikbuzz-auth"));
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+  window.dispatchEvent(new Event(AUTH_STORAGE_EVENT));
 }

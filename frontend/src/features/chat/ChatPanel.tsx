@@ -1,29 +1,59 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api/client";
+import { ApiError, api, getErrorMessage } from "../../api/client";
 import type { ChatMessageData } from "../../api/types";
-import { getUser } from "../../api/auth";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
+import StatusAlert from "../../components/StatusAlert";
+import { CHAT_MAX_LENGTH, DEFAULT_RATE_LIMIT_WAIT_SECONDS } from "../../constants/cricket";
+import { useAuth } from "../../hooks/useAuth";
 
 interface ChatPanelProps {
   matchId: string;
+  incomingMessages?: ChatMessageData[];
   incomingMessage?: ChatMessageData | null;
 }
 
-export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) {
-  const [messages, setMessages] = useState<ChatMessageData[]>([]);
+export default function ChatPanel({
+  matchId,
+  incomingMessages = [],
+  incomingMessage = null,
+}: ChatPanelProps) {
+  const [fetchedMessages, setFetchedMessages] = useState<ChatMessageData[]>([]);
+  const [sentMessages, setSentMessages] = useState<ChatMessageData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [waitSeconds, setWaitSeconds] = useState(0);
-  const [hasNewBelow, setHasNewBelow] = useState(false);
+  const [atBottom, setAtBottom] = useState(true);
+  const [seenCount, setSeenCount] = useState(0);
+  const [reloadCount, setReloadCount] = useState(0);
 
   const listRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
-  const user = getUser();
+  const user = useAuth();
 
-  const isAtBottom = () => {
+  const messages = useMemo(() => {
+    const byId = new Map<number, ChatMessageData>();
+    for (const msg of fetchedMessages) {
+      byId.set(msg.id, msg);
+    }
+    for (const msg of incomingMessages) {
+      byId.set(msg.id, msg);
+    }
+    if (incomingMessage) {
+      byId.set(incomingMessage.id, incomingMessage);
+    }
+    for (const msg of sentMessages) {
+      byId.set(msg.id, msg);
+    }
+    return Array.from(byId.values());
+  }, [fetchedMessages, incomingMessages, incomingMessage, sentMessages]);
+
+  const hasNewBelow = !atBottom && messages.length > seenCount;
+
+  const isScrollAtBottom = () => {
     const el = listRef.current;
     if (!el) return true;
     return el.scrollHeight - el.scrollTop - el.clientHeight < 50;
@@ -33,46 +63,46 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
     const el = listRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
-      setHasNewBelow(false);
     }
+    atBottomRef.current = true;
+    setAtBottom(true);
+    setSeenCount(messages.length);
   };
 
-  const loadMessages = useCallback(async () => {
+  const retry = useCallback(() => {
     setLoading(true);
     setError("");
-    try {
-      const res = await api.get<{ messages: ChatMessageData[] }>(
-        `/matches/${encodeURIComponent(matchId)}/chat`
-      );
-      setMessages(res.messages ?? []);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load chat");
-    } finally {
-      setLoading(false);
+    setReloadCount((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<{ messages: ChatMessageData[] }>(`/matches/${encodeURIComponent(matchId)}/chat`)
+      .then((res) => {
+        if (!active) return;
+        const loaded = res.messages ?? [];
+        setFetchedMessages(loaded);
+        setSeenCount(loaded.length);
+        setError("");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(getErrorMessage(err, "Failed to load chat"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchId, reloadCount]);
+
+  useEffect(() => {
+    if (atBottomRef.current && listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
     }
-  }, [matchId]);
-
-  useEffect(() => {
-    loadMessages();
-  }, [loadMessages]);
-
-  useEffect(() => {
-    if (!incomingMessage) return;
-    setMessages((prev) => {
-      if (prev.some((m) => m.id === incomingMessage.id)) {
-        return prev;
-      }
-      return [...prev, incomingMessage];
-    });
-  }, [incomingMessage]);
-
-  useEffect(() => {
-    if (atBottomRef.current) {
-      scrollToBottom();
-    } else if (messages.length > 0) {
-      setHasNewBelow(true);
-    }
-  }, [messages]);
+  }, [messages.length]);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -81,22 +111,22 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
     setSubmitError("");
     setWaitSeconds(0);
     try {
-      const msg = await api.post<ChatMessageData>(
-        `/matches/${encodeURIComponent(matchId)}/chat`,
-        { text }
-      );
-      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+      const msg = await api.post<ChatMessageData>(`/matches/${encodeURIComponent(matchId)}/chat`, {
+        text,
+      });
+      setSentMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
       setText("");
       atBottomRef.current = true;
-    } catch (err: any) {
-      if (err.status === 422) {
+      setAtBottom(true);
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 422) {
         setSubmitError("Message blocked by moderation.");
-      } else if (err.status === 429) {
-        const match = err.message?.match(/(\d+)\s*seconds?/);
-        setWaitSeconds(match ? parseInt(match[1], 10) : 10);
+      } else if (err instanceof ApiError && err.status === 429) {
+        const match = err.message.match(/(\d+)\s*seconds?/);
+        setWaitSeconds(match ? parseInt(match[1], 10) : DEFAULT_RATE_LIMIT_WAIT_SECONDS);
         setSubmitError(err.message || "Rate limited. Please wait.");
       } else {
-        setSubmitError(err?.message || "Failed to send message");
+        setSubmitError(getErrorMessage(err, "Failed to send message"));
       }
     } finally {
       setSending(false);
@@ -104,25 +134,11 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
   }
 
   if (loading) {
-    return (
-      <div className="chat-panel">
-        <div className="skeleton-box" aria-label="Loading chat" />
-        <div className="skeleton-box" />
-      </div>
-    );
+    return <LoadingSkeleton count={2} label="Loading chat" />;
   }
 
   if (error) {
-    return (
-      <div className="chat-panel">
-        <div className="alert alert-error">
-          <span>{error}</span>
-          <button type="button" className="btn-secondary" onClick={loadMessages}>
-            Retry
-          </button>
-        </div>
-      </div>
-    );
+    return <StatusAlert message={error} onRetry={retry} />;
   }
 
   return (
@@ -131,9 +147,12 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
         ref={listRef}
         className="chat-messages"
         onScroll={() => {
-          const atBottom = isAtBottom();
-          atBottomRef.current = atBottom;
-          if (atBottom) setHasNewBelow(false);
+          const bottom = isScrollAtBottom();
+          atBottomRef.current = bottom;
+          setAtBottom(bottom);
+          if (bottom) {
+            setSeenCount(messages.length);
+          }
         }}
       >
         {messages.length === 0 && (
@@ -168,7 +187,9 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
           {submitError && (
             <p className="alert alert-error" role="alert">
               {submitError}
-              {waitSeconds > 0 && !submitError.includes(`${waitSeconds}`) && ` (wait ${waitSeconds}s)`}
+              {waitSeconds > 0 &&
+                !submitError.includes(`${waitSeconds}`) &&
+                ` (wait ${waitSeconds}s)`}
             </p>
           )}
           <div className="chat-input-row">
@@ -178,7 +199,7 @@ export default function ChatPanel({ matchId, incomingMessage }: ChatPanelProps) 
             <input
               id="chat-input"
               type="text"
-              maxLength={200}
+              maxLength={CHAT_MAX_LENGTH}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Type a message..."
