@@ -11,6 +11,7 @@ import BallFeed from "../feed/BallFeed";
 import LeaderboardPanel from "../leaderboard/LeaderboardPanel";
 import PredictPanel from "../predictions/PredictPanel";
 import Scoreboard from "../scoreboard/Scoreboard";
+import { formatBallChip } from "../scoreboard/ballChip";
 import SummaryBanner from "../summary/SummaryBanner";
 
 type TabId = "live" | "predict" | "leaderboard" | "chat" | "ask";
@@ -98,6 +99,8 @@ function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
     );
   }
 
+  const recentSnapshot = [...balls].slice(-5).reverse();
+
   return (
     <div className="match-centre">
       <Scoreboard
@@ -110,6 +113,14 @@ function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
         simulating={simulating}
         onSimulate={handleSimulate}
       />
+
+      {status === "Reconnecting" && (
+        <div className="page-pad-x">
+          <div className="conn-banner conn-reconnecting" role="status">
+            Reconnecting to live stream… missed balls will replay automatically.
+          </div>
+        </div>
+      )}
 
       {summary && <SummaryBanner summary={summary} />}
 
@@ -169,6 +180,36 @@ function MatchCentreContent({ matchId }: { matchId: string | undefined }) {
           </div>
 
           <aside className="centre-sidebar" aria-label="Quick predictions and standings">
+            {(activeTab === "predict" || activeTab === "leaderboard") && (
+              <section className="card">
+                <div className="sidebar-head">
+                  <h2>Recent Balls</h2>
+                  <button type="button" className="btn-link" onClick={() => setActiveTab("live")}>
+                    Full feed →
+                  </button>
+                </div>
+                {recentSnapshot.length === 0 ? (
+                  <p className="muted">Waiting for deliveries…</p>
+                ) : (
+                  <ul className="snapshot-list">
+                    {recentSnapshot.map((b) => {
+                      const chip = formatBallChip(b);
+                      return (
+                        <li key={b.seq} className="snapshot-item">
+                          <span className="ball-over-num">
+                            {b.over - 1}.{b.ballInOver}
+                          </span>
+                          <span className={chip.className}>{chip.label}</span>
+                          <span className="snapshot-text">
+                            {b.bowler} to {b.batter} ({chip.tag})
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
             {activeTab !== "predict" && (
               <PredictPanel
                 matchId={match.id}

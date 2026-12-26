@@ -159,59 +159,61 @@ export default function Scoreboard({
           </div>
         )}
 
-        <div className="this-over-row">
-          <span className="this-over-label">
-            {latestBall ? `Over ${latestBall.over}:` : "Waiting for first ball"}
-          </span>
-          <div className="chips-list">
-            {thisOverBalls.map((b, idx) => {
-              const chip = formatBallChip(b);
-              const isLatest = idx === thisOverBalls.length - 1;
-              return (
-                <span
-                  key={b.seq}
-                  className={`${chip.className}${isLatest ? " chip-land" : ""}`}
-                  title={chip.description}
-                  aria-label={chip.description}
-                >
-                  {chip.label}
-                </span>
-              );
-            })}
+        <div className="scoreboard-footer">
+          <div className="this-over-row">
+            <span className="this-over-label">
+              {latestBall ? `Over ${latestBall.over}:` : "Waiting for first ball"}
+            </span>
+            <div className="chips-list">
+              {thisOverBalls.map((b, idx) => {
+                const chip = formatBallChip(b);
+                const isLatest = idx === thisOverBalls.length - 1;
+                return (
+                  <span
+                    key={b.seq}
+                    className={`${chip.className}${isLatest ? " chip-land" : ""}`}
+                    title={chip.description}
+                    aria-label={chip.description}
+                  >
+                    {chip.label}
+                  </span>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div className="admin-controls">
-          {typeof Notification !== "undefined" && (
-            <button
-              type="button"
-              className="btn-sim"
-              onClick={toggleWicketAlerts}
-              aria-pressed={notifyWickets}
-            >
-              {notifyWickets ? "Wicket Alerts: On" : "Notify Wickets"}
-            </button>
-          )}
-          {isAdmin && (
-            <>
+          <div className="admin-controls">
+            {typeof Notification !== "undefined" && (
               <button
                 type="button"
                 className="btn-sim"
-                disabled={simulating}
-                onClick={() => onSimulate(1)}
+                onClick={toggleWicketAlerts}
+                aria-pressed={notifyWickets}
               >
-                {simulating ? "Simulating..." : "Simulate +1 Ball"}
+                {notifyWickets ? "Wicket Alerts: On" : "Notify Wickets"}
               </button>
-              <button
-                type="button"
-                className="btn-sim"
-                disabled={simulating}
-                onClick={() => onSimulate(6)}
-              >
-                Simulate Over (+6)
-              </button>
-            </>
-          )}
+            )}
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  className="btn-sim"
+                  disabled={simulating}
+                  onClick={() => onSimulate(1)}
+                >
+                  {simulating ? "Simulating..." : "Simulate +1 Ball"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-sim"
+                  disabled={simulating}
+                  onClick={() => onSimulate(6)}
+                >
+                  Simulate Over (+6)
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>

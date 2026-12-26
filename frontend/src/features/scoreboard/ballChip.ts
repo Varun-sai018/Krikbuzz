@@ -2,6 +2,7 @@ import type { BallData } from "../../api/types";
 
 export interface ChipView {
   label: string;
+  tag: string;
   className: string;
   description: string;
 }
@@ -10,6 +11,7 @@ export function formatBallChip(ball: BallData): ChipView {
   if (ball.wicket) {
     return {
       label: "W",
+      tag: "WICKET",
       className: "chip chip-wicket",
       description: `Wicket, ${ball.wicket.playerOut} ${ball.wicket.type}`,
     };
@@ -18,6 +20,7 @@ export function formatBallChip(ball: BallData): ChipView {
     const label = ball.extras > 1 ? `WD+${ball.extras}` : "WD";
     return {
       label,
+      tag: "WIDE",
       className: "chip chip-extra",
       description: `Wide, ${ball.extras} extra runs`,
     };
@@ -27,6 +30,7 @@ export function formatBallChip(ball: BallData): ChipView {
     const label = ball.runsBat > 0 ? `NB+${ball.runsBat}` : "NB";
     return {
       label,
+      tag: "NO-BALL",
       className: "chip chip-extra",
       description: `No-ball, ${total} runs`,
     };
@@ -34,6 +38,7 @@ export function formatBallChip(ball: BallData): ChipView {
   if (ball.runsBat === 6) {
     return {
       label: "6",
+      tag: "SIX",
       className: "chip chip-six",
       description: `Six runs by ${ball.batter}`,
     };
@@ -41,6 +46,7 @@ export function formatBallChip(ball: BallData): ChipView {
   if (ball.runsBat === 4) {
     return {
       label: "4",
+      tag: "FOUR",
       className: "chip chip-four",
       description: `Four runs by ${ball.batter}`,
     };
@@ -48,12 +54,14 @@ export function formatBallChip(ball: BallData): ChipView {
   if (ball.runsBat === 0) {
     return {
       label: "0",
+      tag: "DOT",
       className: "chip chip-dot",
       description: "Dot ball, 0 runs",
     };
   }
   return {
     label: String(ball.runsBat),
+    tag: `${ball.runsBat} RUN${ball.runsBat === 1 ? "" : "S"}`,
     className: "chip chip-run",
     description: `${ball.runsBat} run${ball.runsBat === 1 ? "" : "s"}`,
   };

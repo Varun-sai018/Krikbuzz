@@ -4,16 +4,44 @@ import { api, getErrorMessage } from "../../api/client";
 import type { MatchData } from "../../api/types";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import StatusAlert from "../../components/StatusAlert";
+import { MATCH_CACHE_PREFIX } from "../../constants/cricket";
+
+interface CachedMatchList {
+  matches: MatchData[];
+  updatedAt: string;
+}
+
+const MATCH_LIST_CACHE_KEY = `${MATCH_CACHE_PREFIX}list`;
+
+function readCachedMatches(): CachedMatchList | null {
+  try {
+    const raw = localStorage.getItem(MATCH_LIST_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as CachedMatchList) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedMatches(matches: MatchData[]) {
+  try {
+    const payload: CachedMatchList = { matches, updatedAt: new Date().toISOString() };
+    localStorage.setItem(MATCH_LIST_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export default function MatchListPage() {
   const [matches, setMatches] = useState<MatchData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [offlineUpdatedAt, setOfflineUpdatedAt] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
   const retry = useCallback(() => {
     setLoading(true);
     setError("");
+    setOfflineUpdatedAt(null);
     setReloadCount((n) => n + 1);
   }, []);
 
@@ -23,11 +51,21 @@ export default function MatchListPage() {
       .get<{ matches: MatchData[] }>("/matches")
       .then((res) => {
         if (!active) return;
-        setMatches(res.matches ?? []);
+        const list = res.matches ?? [];
+        setMatches(list);
+        writeCachedMatches(list);
+        setOfflineUpdatedAt(null);
         setError("");
       })
       .catch((err: unknown) => {
         if (!active) return;
+        const cached = readCachedMatches();
+        if (cached && cached.matches.length > 0) {
+          setMatches(cached.matches);
+          setOfflineUpdatedAt(cached.updatedAt);
+          setError("");
+          return;
+        }
         setError(getErrorMessage(err, "Failed to load matches"));
       })
       .finally(() => {
@@ -41,8 +79,18 @@ export default function MatchListPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Live Matches</h1>
+        <div>
+          <p className="page-eyebrow">Stadium Centre</p>
+          <h1>Live Matches</h1>
+        </div>
       </div>
+
+      {offlineUpdatedAt && (
+        <StatusAlert
+          message={`Offline, last updated at ${new Date(offlineUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+          onRetry={retry}
+        />
+      )}
 
       {loading && <LoadingSkeleton count={2} label="Loading matches" />}
 
@@ -66,12 +114,16 @@ export default function MatchListPage() {
                 <span className="muted">Innings {m.currentInnings}</span>
               </div>
               <h2 className="match-card-title">
-                {m.teamA} vs {m.teamB}
+                {m.teamA} <span className="vs">vs</span> {m.teamB}
               </h2>
               {m.score && (
                 <p className="match-card-score">
-                  {m.score.runs}/{m.score.wickets} ({m.score.overs} ov) · CRR{" "}
-                  {m.score.runRate.toFixed(2)}
+                  <span className="match-card-runs">
+                    {m.score.runs}/{m.score.wickets}
+                  </span>{" "}
+                  <span className="muted">
+                    ({m.score.overs} ov) · CRR {m.score.runRate.toFixed(2)}
+                  </span>
                 </p>
               )}
               <span className="match-card-cta">Open match centre →</span>

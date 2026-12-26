@@ -23,7 +23,6 @@ export default function BallFeed({ balls, hasOlder, onLoadOlder }: BallFeedProps
     );
   }
 
-  // Newest first, grouped by (innings, over)
   const newestFirst = [...balls].reverse();
   const groups: OverGroup[] = [];
   for (const ball of newestFirst) {
@@ -45,7 +44,10 @@ export default function BallFeed({ balls, hasOlder, onLoadOlder }: BallFeedProps
           aria-label={`Innings ${g.innings} over ${g.over}`}
         >
           <h2 className="over-heading">
-            Innings {g.innings} · Over {g.over}
+            <span>
+              Innings {g.innings} · Over {g.over}
+            </span>
+            <span className="over-count">{g.balls.length} balls</span>
           </h2>
           <ul className="ball-rows">
             {g.balls.map((b) => {
@@ -62,9 +64,12 @@ export default function BallFeed({ balls, hasOlder, onLoadOlder }: BallFeedProps
                   </div>
                   <div className="ball-detail-col">
                     <div className="ball-headline">
-                      {b.bowler} to {b.batter}
-                      {b.wicket ? ` — OUT (${b.wicket.type})` : ""}
-                      {b.extraType ? ` — ${b.extraType} (+${b.extras})` : ""}
+                      <span>
+                        {b.bowler} to {b.batter}
+                        {b.wicket ? ` — OUT (${b.wicket.type})` : ""}
+                        {b.extraType ? ` — ${b.extraType} (+${b.extras})` : ""}
+                      </span>
+                      <span className="ball-outcome-tag">{chip.tag}</span>
                     </div>
                     <p className="ball-commentary">
                       {b.commentary ||

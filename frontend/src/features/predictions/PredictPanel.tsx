@@ -120,8 +120,10 @@ export default function PredictPanel({ matchId, nextOver, onRefreshMatch }: Pred
 
         {currentPrediction ? (
           <div className="alert alert-success">
-            Submitted <strong>{currentPrediction.bucket}</strong> for Innings{" "}
-            {currentPrediction.innings}, Over {currentPrediction.over} (locked until scored).
+            <span>
+              Submitted <strong>{currentPrediction.bucket}</strong> for Innings{" "}
+              {currentPrediction.innings}, Over {currentPrediction.over} (locked until scored).
+            </span>
           </div>
         ) : (
           <div className="bucket-grid">

@@ -1,84 +1,220 @@
 :root {
-  /* Colors - light mode */
-  --bg: #f4f7f8;
-  --fg: #102426;
+  color-scheme: light;
+
+  /* Stadium surface & text palette (Light) */
+  --bg: #eff4f5;
+  --bg-subtle: #e4eded;
+  --fg: #0d2226;
+  --muted: #435e63;
   --card: #ffffff;
-  --header: #0e3a3a;
-  --header-fg: #f5fbfb;
-  --header-border: rgba(255, 255, 255, 0.14);
-  --header-ghost-border: rgba(255, 255, 255, 0.24);
-  --header-chip-bg: rgba(255, 255, 255, 0.18);
-  --accent: #0c8585;
+  --card-elevated: #f9fcfc;
+  --border: #cfe0e3;
+  --border-strong: #acc5c9;
+
+  /* Floodlit stadium header & scoreboard */
+  --stadium-top: #07292c;
+  --stadium-bottom: #0d3f44;
+  --stadium-fg: #f4fbfb;
+  --stadium-muted: #b7d7da;
+  --stadium-border: rgba(255, 255, 255, 0.14);
+  --stadium-control-bg: rgba(255, 255, 255, 0.12);
+  --stadium-control-hover: rgba(255, 255, 255, 0.22);
+  --stadium-control-border: rgba(255, 255, 255, 0.26);
+  --stadium-focus: #5eead4;
+
+  /* Primary interactive & outcome accents */
+  --accent: #0b7a75;
+  --accent-hover: #096561;
   --accent-fg: #ffffff;
-  --wicket: #c0392b;
+  --tint-bg: rgba(11, 122, 117, 0.08);
+  --highlight-bg: rgba(11, 122, 117, 0.13);
+
+  /* Ball outcome chips (text + color) */
+  --wicket: #dc2626;
   --wicket-fg: #ffffff;
-  --four: #166534;
-  --four-bg: #dcfce7;
-  --six: #5b21b6;
-  --six-bg: #ede9fe;
-  --extra: #9a3412;
-  --extra-bg: #ffedd5;
-  --dot-bg: #e2e8ea;
-  --dot-fg: #334e50;
-  --run-bg: #d5e1e4;
-  --run-fg: #102426;
-  --muted: #4b6767;
-  --border: #d5e1e4;
-  --tint-bg: rgba(14, 165, 165, 0.08);
-  --highlight-bg: rgba(14, 165, 165, 0.14);
+  --wicket-border: #b91c1c;
+  --four: #14532d;
+  --four-bg: #bbf7d0;
+  --four-border: #16a34a;
+  --six: #4c1d95;
+  --six-bg: #ddd6fe;
+  --six-border: #7c3aed;
+  --extra: #7c2d12;
+  --extra-bg: #fed7aa;
+  --extra-border: #ea580c;
+  --dot-bg: #edf3f4;
+  --dot-fg: #435e63;
+  --dot-border: #b2c7cb;
+  --run-bg: #dce9ec;
+  --run-fg: #0d2226;
+  --run-border: #a5c0c5;
+
+  /* Semantic state banners */
   --error-bg: #fef2f2;
   --error-fg: #991b1b;
-  --ok-bg: #ecfdf5;
-  --ok-fg: #065f46;
+  --error-border: #fecaca;
+  --ok-bg: #dcfce7;
+  --ok-fg: #14532d;
+  --ok-border: #86efac;
   --warn-bg: #fef3c7;
   --warn-fg: #92400e;
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.16);
+  --warn-border: #fcd34d;
+
+  /* Header badge contrast on dark stadium surface */
+  --stadium-live-bg: rgba(16, 185, 129, 0.24);
+  --stadium-live-fg: #a7f3d0;
+  --stadium-warn-bg: rgba(245, 158, 11, 0.24);
+  --stadium-warn-fg: #fde68a;
+  --stadium-off-bg: rgba(239, 68, 68, 0.26);
+  --stadium-off-fg: #fecaca;
+
+  /* Shimmer & shadows */
+  --skeleton-base: #dce7e9;
+  --skeleton-shine: #edf4f5;
+  --shadow-sm: 0 1px 3px rgba(7, 41, 44, 0.08);
+  --shadow-md: 0 6px 20px rgba(7, 41, 44, 0.14);
 
   /* Typography */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.45rem;
+  --text-score: clamp(1.9rem, 5vw, 2.55rem);
 
-  /* Spacing & radii */
+  /* Spacing, layout & radii */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-5: 20px;
+  --space-6: 28px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
   --touch-min: 44px;
-  --container-max: 1080px;
+  --container-max: 1120px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #081214;
+  --bg-subtle: #0e1d20;
+  --fg: #eaf3f4;
+  --muted: #98b4b8;
+  --card: #102024;
+  --card-elevated: #14282d;
+  --border: #1d363b;
+  --border-strong: #2d5158;
+
+  --stadium-top: #041b1d;
+  --stadium-bottom: #082e31;
+  --stadium-fg: #f2fbfb;
+  --stadium-muted: #9bc4c8;
+  --stadium-border: rgba(255, 255, 255, 0.12);
+
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-fg: #032122;
+  --tint-bg: rgba(20, 184, 166, 0.12);
+  --highlight-bg: rgba(20, 184, 166, 0.18);
+
+  --wicket: #ef4444;
+  --wicket-fg: #ffffff;
+  --wicket-border: #f87171;
+  --four: #bbf7d0;
+  --four-bg: #14532d;
+  --four-border: #22c55e;
+  --six: #ede9fe;
+  --six-bg: #4c1d95;
+  --six-border: #a78bfa;
+  --extra: #ffedd5;
+  --extra-bg: #7c2d12;
+  --extra-border: #fb923c;
+  --dot-bg: #122428;
+  --dot-fg: #98b4b8;
+  --dot-border: #2d5158;
+  --run-bg: #1b363c;
+  --run-fg: #eaf3f4;
+  --run-border: #3a6670;
+
+  --error-bg: #3b1214;
+  --error-fg: #fecaca;
+  --error-border: #7f1d1d;
+  --ok-bg: #06382b;
+  --ok-fg: #a7f3d0;
+  --ok-border: #047857;
+  --warn-bg: #451a03;
+  --warn-fg: #fde68a;
+  --warn-border: #b45309;
+
+  --skeleton-base: #15292d;
+  --skeleton-shine: #1d383d;
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1416;
-    --fg: #e7f0f1;
-    --card: #122023;
-    --header: #082728;
-    --header-fg: #f1fbfb;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #081214;
+    --bg-subtle: #0e1d20;
+    --fg: #eaf3f4;
+    --muted: #98b4b8;
+    --card: #102024;
+    --card-elevated: #14282d;
+    --border: #1d363b;
+    --border-strong: #2d5158;
+
+    --stadium-top: #041b1d;
+    --stadium-bottom: #082e31;
+    --stadium-fg: #f2fbfb;
+    --stadium-muted: #9bc4c8;
+    --stadium-border: rgba(255, 255, 255, 0.12);
+
     --accent: #14b8a6;
-    --accent-fg: #042022;
+    --accent-hover: #2dd4bf;
+    --accent-fg: #032122;
+    --tint-bg: rgba(20, 184, 166, 0.12);
+    --highlight-bg: rgba(20, 184, 166, 0.18);
+
     --wicket: #ef4444;
-    --four: #86efac;
+    --wicket-fg: #ffffff;
+    --wicket-border: #f87171;
+    --four: #bbf7d0;
     --four-bg: #14532d;
-    --six: #ddd6fe;
+    --four-border: #22c55e;
+    --six: #ede9fe;
     --six-bg: #4c1d95;
-    --extra: #fdba74;
+    --six-border: #a78bfa;
+    --extra: #ffedd5;
     --extra-bg: #7c2d12;
-    --dot-bg: #1b2f33;
-    --dot-fg: #9ab3b5;
-    --run-bg: #243f45;
-    --run-fg: #e7f0f1;
-    --muted: #9ab3b5;
-    --border: #1e3539;
-    --error-bg: #3b1113;
+    --extra-border: #fb923c;
+    --dot-bg: #122428;
+    --dot-fg: #98b4b8;
+    --dot-border: #2d5158;
+    --run-bg: #1b363c;
+    --run-fg: #eaf3f4;
+    --run-border: #3a6670;
+
+    --error-bg: #3b1214;
     --error-fg: #fecaca;
-    --ok-bg: #063529;
+    --error-border: #7f1d1d;
+    --ok-bg: #06382b;
     --ok-fg: #a7f3d0;
+    --ok-border: #047857;
     --warn-bg: #451a03;
-    --warn-fg: #fcd34d;
+    --warn-fg: #fde68a;
+    --warn-border: #b45309;
+
+    --skeleton-base: #15292d;
+    --skeleton-shine: #1d383d;
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 }

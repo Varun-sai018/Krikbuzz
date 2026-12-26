@@ -70,7 +70,7 @@ export default function LeaderboardPanel({ matchId, liveLeaderboard }: Leaderboa
       <table className="leaderboard-table">
         <thead>
           <tr>
-            <th>Rank</th>
+            <th className="rank-col">Rank</th>
             <th>Fan</th>
             <th className="num">Points</th>
           </tr>
@@ -80,7 +80,7 @@ export default function LeaderboardPanel({ matchId, liveLeaderboard }: Leaderboa
             const isMe = me && me.id === r.userId;
             return (
               <tr key={r.userId} className={isMe ? "row-me" : undefined}>
-                <td className="num">#{r.rank}</td>
+                <td className="rank-col">#{r.rank}</td>
                 <td>
                   {r.name}
                   {isMe ? " (You)" : ""}
