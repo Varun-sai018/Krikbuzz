@@ -3,9 +3,11 @@ package com.krikbuzz.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import com.krikbuzz.match.Ball;
-import com.krikbuzz.match.BallRepository;
-import com.krikbuzz.realtime.Broadcaster;
+import com.krikbuzz.ai.service.InningsSummaryService;
+import com.krikbuzz.ai.service.LlmClient;
+import com.krikbuzz.match.entity.Ball;
+import com.krikbuzz.match.repository.BallRepository;
+import com.krikbuzz.realtime.service.Broadcaster;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

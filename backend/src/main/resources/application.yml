@@ -30,14 +30,44 @@ jwt:
   secret: ${JWT_SECRET:}
   expiry-ms: ${JWT_EXPIRY_MS:86400000}
 
+auth:
+  bcrypt-strength: ${BCRYPT_STRENGTH:10}
+
 admin:
   email: ${ADMIN_EMAIL:}
   password: ${ADMIN_PASSWORD:}
 
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+
 llm:
   provider: ${LLM_PROVIDER:gemini}
   api-key: ${LLM_API_KEY:}
-  model: ${LLM_MODEL:gemini-1.5-flash}
+  model: ${LLM_MODEL:gemini-2.5-flash}
+  base-url: ${LLM_BASE_URL:}
+  moderation-timeout-ms: ${LLM_MODERATION_TIMEOUT_MS:1500}
+  ask-timeout-ms: ${LLM_ASK_TIMEOUT_MS:2000}
+  commentary-timeout-ms: ${LLM_COMMENTARY_TIMEOUT_MS:2000}
+  summary-timeout-ms: ${LLM_SUMMARY_TIMEOUT_MS:2000}
+  commentary-max-per-minute: ${COMMENTARY_MAX_PER_MINUTE:12}
+  executor:
+    core-pool-size: ${COMMENTARY_POOL_CORE:2}
+    max-pool-size: ${COMMENTARY_POOL_MAX:4}
+    queue-capacity: ${COMMENTARY_POOL_QUEUE:100}
+    await-termination-seconds: ${COMMENTARY_POOL_AWAIT_SEC:5}
+
+rate-limit:
+  chat-max-requests: ${CHAT_RATE_LIMIT_MAX:5}
+  chat-window-ms: ${CHAT_RATE_LIMIT_WINDOW_MS:10000}
+  ask-max-requests: ${ASK_RATE_LIMIT_MAX:5}
+  ask-window-ms: ${ASK_RATE_LIMIT_WINDOW_MS:30000}
+
+chat:
+  history-limit: ${CHAT_HISTORY_LIMIT:50}
+  max-length: ${CHAT_MAX_LENGTH:200}
+
+ask:
+  max-length: ${ASK_MAX_LENGTH:200}
 
 simulator:
   enabled: ${SIMULATOR_ENABLED:true}
@@ -46,7 +76,16 @@ simulator:
 broadcaster:
   type: ${BROADCASTER_TYPE:memory}
 
+realtime:
+  allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+  ping-interval-ms: ${WS_PING_INTERVAL_MS:25000}
+  replay-page-size: ${WS_REPLAY_PAGE_SIZE:200}
+  send-time-limit-ms: ${WS_SEND_TIME_LIMIT_MS:2000}
+  send-buffer-limit-bytes: ${WS_SEND_BUFFER_LIMIT_BYTES:262144}
+  subscriber-ttl-seconds: ${WS_SUBSCRIBER_TTL_SECONDS:45}
+
 push:
   vapid:
     public-key: ${VAPID_PUBLIC_KEY:}
     private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:mailto:admin@krikbuzz.local}

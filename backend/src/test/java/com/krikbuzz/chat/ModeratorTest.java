@@ -8,7 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import com.krikbuzz.ai.LlmClient;
+import com.krikbuzz.ai.service.LlmClient;
+import com.krikbuzz.chat.service.Moderator;
 import org.junit.jupiter.api.Test;
 
 class ModeratorTest {

@@ -3,7 +3,7 @@ package com.krikbuzz.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.krikbuzz.auth.AuthResponse;
+import com.krikbuzz.auth.dto.AuthResponse;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;

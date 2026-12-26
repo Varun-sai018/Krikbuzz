@@ -1,6 +1,11 @@
 package com.krikbuzz.auth;
 
-import com.krikbuzz.common.AppException;
+import com.krikbuzz.auth.entity.Role;
+import com.krikbuzz.auth.entity.User;
+import com.krikbuzz.auth.repository.UserRepository;
+import com.krikbuzz.auth.service.AuthService;
+import com.krikbuzz.auth.service.JwtService;
+import com.krikbuzz.common.exception.AppException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
@@ -14,6 +19,9 @@ class AuthServiceTest {
 
     @Mock
     UserRepository userRepository;
+
+    @Mock
+    JwtService jwtService;
 
     @InjectMocks
     AuthService authService;
