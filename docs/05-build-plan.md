@@ -8,7 +8,7 @@
 | 5 | Predictions and leaderboard | late and duplicate give 409; points correct |
 | 6 | Chat, rate limit, moderation | 6th message in 10 s gives 429; abuse gives 422 |
 | 7 | Commentary and Ask | runs with no LLM key; unanswerable questions are refused |
-| 8 | UX, accessibility, README, Dockerfile, deploy | load test passes on the live URL |
+| 8 | UX, accessibility, README, Dockerfiles & Compose stack, deploy | load test passes on the live URL |
 | 9 | Redis scale-out, innings summary | two instances behind a proxy both get every ball |
 | 10 | Bonus features | works on the live URL |
 

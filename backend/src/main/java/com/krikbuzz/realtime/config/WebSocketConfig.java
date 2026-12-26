@@ -25,7 +25,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
         List<String> origins = realtimeProperties.allowedOrigins();
         String[] patterns = origins != null && !origins.isEmpty()
                 ? origins.toArray(String[]::new)
-                : new String[]{"http://localhost:*", "http://127.0.0.1:*"};
+                : new String[]{"http://localhost", "http://localhost:*", "http://127.0.0.1", "http://127.0.0.1:*"};
         registry.addHandler(handler, "/ws").setAllowedOriginPatterns(patterns);
     }
 }

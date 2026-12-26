@@ -27,34 +27,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # Default: full application (React + Spring Boot) in a single container
-  app:
-    image: krikbuzz-live:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-krikbuzz}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
-      PORT: 8080
-      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
-      BROADCASTER_TYPE: ${BROADCASTER_TYPE:-redis}
-      REDIS_URL: redis://redis:6379
-    ports:
-      - "${APP_PORT:-8081}:8080"
-
-  # Optional split-container mode (`docker compose --profile split up -d`)
   backend:
-    profiles: ["split"]
     image: krikbuzz-backend:latest
     build:
       context: ./backend
@@ -66,7 +39,8 @@ services:
       redis:
         condition: service_healthy
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-krikbuzz}
       DB_USER: ${DB_USER:-postgres}
@@ -75,20 +49,66 @@ services:
       SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
       BROADCASTER_TYPE: ${BROADCASTER_TYPE:-redis}
       REDIS_URL: redis://redis:6379
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q '\"ok\"' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 25s
+      retries: 12
+
+  # Secondary replica for Redis pub/sub scale-out verification (`docker compose --profile scale up -d`).
+  # Forces SIMULATOR_ENABLED=false so only the primary backend ticks the demo match.
+  backend-2:
+    profiles: ["scale"]
+    image: krikbuzz-backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-krikbuzz}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      PORT: 8080
+      SIMULATOR_ENABLED: "false"
+      BROADCASTER_TYPE: redis
+      REDIS_URL: redis://redis:6379
     ports:
-      - "${BACKEND_PORT:-8082}:8080"
+      - "127.0.0.1:${BACKEND_2_PORT:-8083}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q '\"ok\"' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 25s
+      retries: 12
 
   frontend:
-    profiles: ["split"]
     image: krikbuzz-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-5173}:80"
+      - "${APP_PORT:-8081}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 6
 
 volumes:
   krikbuzz_pgdata:
