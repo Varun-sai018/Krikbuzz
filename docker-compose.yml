@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "${DB_HOST_PORT:-5434}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-krikbuzz}
+    volumes:
+      - krikbuzz_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-krikbuzz}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Default: full application (React + Spring Boot) in a single container
+  app:
+    image: krikbuzz-live:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-krikbuzz}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      PORT: 8080
+      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
+      BROADCASTER_TYPE: ${BROADCASTER_TYPE:-redis}
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${APP_PORT:-8081}:8080"
+
+  # Optional split-container mode (`docker compose --profile split up -d`)
+  backend:
+    profiles: ["split"]
+    image: krikbuzz-backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-krikbuzz}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      PORT: 8080
+      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
+      BROADCASTER_TYPE: ${BROADCASTER_TYPE:-redis}
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${BACKEND_PORT:-8082}:8080"
+
+  frontend:
+    profiles: ["split"]
+    image: krikbuzz-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  krikbuzz_pgdata:
